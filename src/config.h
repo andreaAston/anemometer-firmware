@@ -62,8 +62,8 @@
 
 // ── Supabase ──────────────────────────────────────────────────────────────────
 // TODO: Replace with your actual Supabase project URL and anon key
-#define SUPABASE_URL          "https://yourproject.supabase.co/rest/v1/readings"
-#define SUPABASE_API_KEY      "your-anon-key-here"
+#define SUPABASE_URL          "https://lvxzzrwfqxmhwjraallw.supabase.co"
+#define SUPABASE_API_KEY      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2eHp6cndmcXhtaHdqcmFhbGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDkyNTcsImV4cCI6MjA5NzM4NTI1N30.hwS_2K4Km2uhYXsUWAoCoFPtlX9uqMLKiVJTSXDP3y0"
 
 // ── Serial ────────────────────────────────────────────────────────────────────
 #define SERIAL_BAUD           115200
