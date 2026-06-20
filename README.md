@@ -23,10 +23,20 @@ Run each test in isolation before integrating:
 | 4 | test_rtc — inline      | Check timestamp prints correctly |
 | 5 | main.cpp               | Full wake cycle on Serial Monitor |
 
-## Calibration Note
+## Remote Calibration
 
-`WIND_CAL_FACTOR` in `config.h` is a placeholder (0.18 km/h per RPM).  
-Must be updated after field calibration against MUBAS Physics Dept reference anemometer.
+`WIND_CAL_FACTOR` in `config.h` (0.18 km/h per RPM) is only the **cold-boot
+default**. Once the dashboard's Supabase `device_config` table exists
+(`scripts/create-device-config.sql` in the dashboard repo), the device syncs
+its calibration factor from there on every WiFi-connected wake cycle —
+update it from the Settings page in the dashboard, no re-flash needed.
+
+The synced value is stored in ESP32 RTC memory (`remote_config.cpp` →
+`wind_sensor.cpp`'s `_cal_factor`), which survives deep sleep, so it stays
+current through WiFi-off cycles too. Only a full power-cycle (not a deep
+sleep wake) resets it back to the `config.h` default — so after field
+calibration, update `WIND_CAL_FACTOR` in `config.h` as well, so a fresh
+power-on still starts from the right value rather than the old placeholder.
 
 ## Pin Summary
 
