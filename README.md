@@ -7,9 +7,39 @@ Electronics and Computer Engineering | MUBAS | Final Year Project 2026
 
 1. Install VS Code + PlatformIO extension
 2. Open this folder in VS Code
-3. Edit `src/config.h` — add WiFi credentials and Supabase URL
+3. Edit `src/config.h` — set WiFi credentials, the local Supabase REST URL, and its anon key
 4. To test a single module: comment out `main.cpp` contents and include the relevant test file
 5. `PlatformIO: Upload` to flash, `PlatformIO: Monitor` to view Serial output
+
+## Local Supabase Upload
+
+The firmware keeps each measurement in the SD-card CSV and posts it to the
+local Supabase `readings` table over WiFi. Set `LOCAL_SUPABASE_URL` in
+`src/config.h` to the computer's LAN address, for example
+`http://192.168.1.20:8000/rest/v1/readings` (do not use `localhost`), and set
+`LOCAL_SUPABASE_ANON_KEY` to the local Docker stack's anon key. The endpoint
+and key are checked at runtime; the firmware will report if either is still a
+placeholder.
+
+The payload matches the `readings` table fields: timestamp, calculated wind
+speeds, voltage, estimated energy, LDO status, and power state. The local
+dashboard reads from that database; the dashboard's sync worker is responsible
+for copying local readings to cloud. If WiFi or local Supabase is unavailable,
+the measurement remains in the SD CSV, but this firmware version does not
+automatically replay previously missed uploads.
+
+The DS1302 clock is treated as UTC. Firmware timestamps are converted to
+Malawi local time (UTC+2) and formatted as `YYYY-MM-DDTHH:MM:SS` for the
+timestamp-without-time-zone database column.
+
+WiFi uploads are attempted only in MODERATE, HIGH, and FULL power tiers. In
+the LOW tier, the firmware skips WiFi and uses the SD logging path to conserve
+power. Below the logging cutoff, measurement and logging are paused.
+
+After each wake cycle the ESP32 enters timer-based deep sleep: 60 seconds at
+the LOW tier, 30 seconds at MODERATE, 15 seconds at HIGH/FULL, or 60 seconds
+while logging is paused. The power tier and SD-write retry queue are kept in
+RTC memory across deep-sleep wakes.
 
 ## Module Testing Order
 
