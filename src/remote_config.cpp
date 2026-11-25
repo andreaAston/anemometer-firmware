@@ -3,13 +3,13 @@
 #include <ArduinoJson.h>
 #include "config.h"
 
-// Builds the GET URL once: SUPABASE_URL already points at .../rest/v1/readings
+// Builds the GET URL from the configured local readings endpoint.
 // (see config.h), so we derive the device_config endpoint from the same base
 // rather than hardcoding a second full URL.
 static String build_config_url() {
-    String base = String(SUPABASE_URL);
+    String base = String(LOCAL_SUPABASE_URL);
     int restIndex = base.indexOf("/rest/v1/");
-    if (restIndex < 0) return "";  // Malformed SUPABASE_URL — caller will fail safely
+    if (restIndex < 0) return "";  // Malformed local Supabase URL
     String root = base.substring(0, restIndex);
     return root + "/rest/v1/device_config?id=eq.1&select=wind_cal_factor";
 }
@@ -17,14 +17,14 @@ static String build_config_url() {
 bool remote_config_sync(float& cal_factor_inout) {
     String url = build_config_url();
     if (url.length() == 0) {
-        Serial.println("[CFG]  Malformed SUPABASE_URL, skipping remote config");
+        Serial.println("[CFG]  Malformed LOCAL_SUPABASE_URL, skipping remote config");
         return false;
     }
 
     HTTPClient http;
     http.begin(url);
-    http.addHeader("apikey", SUPABASE_API_KEY);
-    http.addHeader("Authorization", String("Bearer ") + SUPABASE_API_KEY);
+    http.addHeader("apikey", LOCAL_SUPABASE_ANON_KEY);
+    http.addHeader("Authorization", String("Bearer ") + LOCAL_SUPABASE_ANON_KEY);
     http.setTimeout(5000);  // Don't let a slow config fetch eat into the energy budget
 
     int code = http.GET();

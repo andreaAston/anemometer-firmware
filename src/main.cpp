@@ -238,24 +238,33 @@ bool timeLooksValid(const RtcDateTime& t) {
 
 bool readTimestamp(char* out, size_t n) {
     rtc.Begin();
-    if (rtc.GetIsWriteProtected()) rtc.SetIsWriteProtected(false);
-    if (!rtc.GetIsRunning()) rtc.SetIsRunning(true);
-
+    bool wasWriteProtected = rtc.GetIsWriteProtected();
+    bool wasRunning = rtc.GetIsRunning();
     RtcDateTime t = rtc.GetDateTime();
     RtcDateTime compiledLocal(__DATE__, __TIME__);
-    RtcDateTime compiledUtc =
-        compiledLocal - static_cast<uint32_t>(LOCAL_UTC_OFFSET_SECONDS);
-    if (!timeLooksValid(t) || t < compiledUtc) {
-        rtc.SetDateTime(compiledUtc);
+
+    bool setBuildTime = !timeLooksValid(t) || t < compiledLocal;
+    if (!wasRunning || setBuildTime) {
+        if (wasWriteProtected) rtc.SetIsWriteProtected(false);
+        if (!wasRunning) rtc.SetIsRunning(true);
+        if (setBuildTime) rtc.SetDateTime(compiledLocal);
+        if (wasWriteProtected) rtc.SetIsWriteProtected(true);
         t = rtc.GetDateTime();
     }
 
     if (timeLooksValid(t)) {
-        RtcDateTime localTime =
-            t + static_cast<int32_t>(LOCAL_UTC_OFFSET_SECONDS);
-        snprintf(out, n, "%04u-%02u-%02uT%02u:%02u:%02u",
+        RtcDateTime localTime = t;
+        int32_t offset = LOCAL_UTC_OFFSET_SECONDS;
+        uint32_t offsetMagnitude = offset < 0
+                                       ? static_cast<uint32_t>(-offset)
+                                       : static_cast<uint32_t>(offset);
+        char offsetSign = offset < 0 ? '-' : '+';
+        snprintf(out, n, "%04u-%02u-%02uT%02u:%02u:%02u%c%02lu:%02lu",
                  localTime.Year(), localTime.Month(), localTime.Day(),
-                 localTime.Hour(), localTime.Minute(), localTime.Second());
+                 localTime.Hour(), localTime.Minute(), localTime.Second(),
+                 offsetSign,
+                 static_cast<unsigned long>(offsetMagnitude / 3600),
+                 static_cast<unsigned long>((offsetMagnitude % 3600) / 60));
         return true;
     }
 
@@ -325,7 +334,7 @@ void logRecord() {
     unsigned long windowMs = sampleWindowMs();
     uint32_t pulses = 0;
     float windowS = 0;
-    char timestamp[24];
+    char timestamp[32];
 
     railOn();
 

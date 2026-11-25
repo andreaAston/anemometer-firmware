@@ -28,9 +28,16 @@ for copying local readings to cloud. If WiFi or local Supabase is unavailable,
 the measurement remains in the SD CSV, but this firmware version does not
 automatically replay previously missed uploads.
 
-The DS1302 clock is treated as UTC. Firmware timestamps are converted to
-Malawi local time (UTC+2) and formatted as `YYYY-MM-DDTHH:MM:SS` for the
-timestamp-without-time-zone database column.
+The DS1302 stores Malawi local wall time. Firmware timestamps include the
+explicit `+02:00` offset, and the dashboard displays the device timestamp in
+the `Africa/Blantyre` timezone, independent of the computer or browser
+timezone.
+
+When the RTC is invalid or earlier than the firmware build time, the firmware
+initializes it from the computer's date/time embedded at build time
+(`__DATE__`/`__TIME__`, in local time). A valid running RTC is not reset during
+normal wake cycles. Set the computer clock before building and uploading; the
+firmware cannot read the computer clock live over USB.
 
 WiFi uploads are attempted only in MODERATE, HIGH, and FULL power tiers. In
 the LOW tier, the firmware skips WiFi and uses the SD logging path to conserve
@@ -50,8 +57,7 @@ Run each test in isolation before integrating:
 | 1 | test_power_manager.cpp | Potentiometer on GPIO34, verify state transitions |
 | 2 | test_wind_sensor.cpp   | Tap GPIO4 to GND, verify pulse counting |
 | 3 | test_sd_logger.cpp     | Write 5 entries, verify CSV on PC |
-| 4 | test_rtc — inline      | Check timestamp prints correctly |
-| 5 | main.cpp               | Full wake cycle on Serial Monitor |
+| 4 | main.cpp               | Full wake cycle on Serial Monitor |
 
 ## Remote Calibration
 

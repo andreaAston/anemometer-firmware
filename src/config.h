@@ -18,7 +18,7 @@
 #define PIN_RTC_CLK           14
 #define PIN_RTC_RST           33
 
-// RTC stores UTC; Malawi local time is UTC+2 and does not observe DST.
+// RTC stores Malawi local wall time; Malawi uses UTC+2 year-round.
 #define LOCAL_UTC_OFFSET_SECONDS 7200
 
 // ── Voltage Thresholds (actual supercap voltage in V) ────────────────────────
