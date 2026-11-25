@@ -11,3 +11,10 @@ struct WindReading {
 
 void        wind_init();
 WindReading wind_measure();  // Blocking for WIND_PULSE_WINDOW_MS milliseconds
+
+// Calibration factor is runtime-adjustable (default from config.h's
+// WIND_CAL_FACTOR) so remote_config_sync() can update it without
+// requiring a re-flash. wind_get_cal_factor() is passed by reference
+// into remote_config_sync() each wake cycle.
+void  wind_set_cal_factor(float factor);
+float wind_get_cal_factor();

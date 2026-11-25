@@ -11,6 +11,8 @@
 #include "config.h"
 #include "sd_logger.h"
 #include "wifi_uploader.h"
+#include "remote_config.h"
+#include "wind_sensor.h"
 
 ThreeWire rtcWire(PIN_RTC_DAT, PIN_RTC_CLK, PIN_RTC_RST);
 RtcDS1302<ThreeWire> rtc(rtcWire);
@@ -334,10 +336,10 @@ void logRecord() {
         return;
     }
 
-    readTimestamp(timestamp, sizeof(timestamp));
+    bool timestampValid = readTimestamp(timestamp, sizeof(timestamp));
 
     float pulsesPerSecond = windowS > 0 ? pulses / windowS : 0.0f;
-    float windSpeedKmh = pulsesPerSecond * 60.0f * WIND_CAL_FACTOR;
+    float windSpeedKmh = pulsesPerSecond * 60.0f * wind_get_cal_factor();
     float windSpeedMs = windSpeedKmh / 3.6f;
     float usableEnergy = 0.5f * SUPERCAP_CAPACITANCE *
                          (voltage * voltage - SUPERCAP_VMIN * SUPERCAP_VMIN);
@@ -372,7 +374,18 @@ void logRecord() {
 
     if (wifiAllowedForTier()) {
         if (wifi_connect()) {
-            wifi_upload_entry(entry);
+            if (timestampValid) {
+                wifi_upload_entry(entry);
+            } else {
+                Serial.println("[WIFI] Upload skipped — invalid RTC timestamp");
+            }
+
+            float cal = wind_get_cal_factor();
+            if (remote_config_sync(cal)) {
+                wind_set_cal_factor(cal);
+                Serial.printf("[CFG]  Applied for next cycle: %.3f\n", cal);
+            }
+
             wifi_disconnect();
         }
     } else {
